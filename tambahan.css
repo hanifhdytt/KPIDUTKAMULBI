@@ -49,4 +49,3 @@
   .tbl td:last-child { background: var(--c); }
   .tbl th:last-child { background: var(--bg); }
 }
-@media (min-width: 900px) { .cols { grid-template-columns: 280px minmax(0, 1fr); } }
