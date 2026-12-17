@@ -55,17 +55,21 @@ const notifBadge=n=>{const b=$('#nav a[href="#notif"] em');if(b){b.textContent=n
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const curSub=async()=>{if(!canPush())return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null};
 const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+// pendaftaran yang dibuat dengan kunci lama tidak bisa dipakai lagi, jadi harus dibuat ulang
+const sameKey=(s,key)=>{const k=s.options&&s.options.applicationServerKey;return!k||String(new Uint8Array(k))===String(keyBytes(key))};
 async function pushOn(){
  if(await Notification.requestPermission()!=='granted')throw Error('Izin notifikasi belum diberikan. Aktifkan lewat pengaturan browser.');
  const{key}=await api('pushKey');if(!key)throw Error('Notifikasi HP belum diaktifkan di server');
  await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;
- const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
+ let s=await reg.pushManager.getSubscription();
+ if(s&&!sameKey(s,key)){await s.unsubscribe();s=null}
+ s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
  await api('pushSubscribe',{endpoint:s.endpoint})}
 async function pushOff(){const s=await curSub();if(!s)return;await api('pushUnsubscribe',{endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}
 async function pushCard(){
  if(!canPush())return'<div class="card"><b>Notifikasi HP belum tersedia</b><p>Di iPhone, buka menu Bagikan di Safari, pilih Tambah ke Layar Utama, lalu buka aplikasinya dari ikon tersebut.</p></div>';
- const on=Notification.permission==='granted'&&await curSub().catch(()=>null);
- if(on)api('pushSubscribe',{endpoint:on.endpoint}).catch(()=>{});
+ let on=Notification.permission==='granted'&&await curSub().catch(()=>null);
+ if(on)try{const{key}=await api('pushKey');if(key&&!sameKey(on,key)){await pushOff();on=null}else await api('pushSubscribe',{endpoint:on.endpoint})}catch{}
  return`<div class="card"><b>${on?'Notifikasi aktif di perangkat ini':'Dapatkan notifikasi walau website ditutup'}</b><p><button class="btn sm ${on?'ghost':''}" data-a="${on?'pushoff':'pushon'}">${on?'Matikan':'Aktifkan notifikasi'}</button></p></div>`}
 const waLink=m=>'https://wa.me/?text='+encodeURIComponent(`Halo ${m.nama}, kamu tercatat ${m.events.length} kali tidak absen tanpa keterangan di tahun ${FD.bulan.slice(0,4)}. Cek detailnya di ${location.origin+location.pathname}#notif`);
 async function notif(){
@@ -296,7 +300,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='absenback'){AL=null;await aFollow()}
  else if(a==='nsend'||a==='ndel'||a==='ndone'){
   const [act,ask,ok]={nsend:['notifSend','Kirim peringatan ke anggota ini?','Peringatan terkirim'],ndel:['notifDelete','Hapus pesan dari notifikasi anggota?','Pesan dihapus'],ndone:['followupDone','Hapus dari Tindak lanjut? Pesannya juga ikut terhapus. Muncul lagi jika ada ketidakhadiran baru.','Tindakan dihapus']}[a];
-  if(!confirm(ask))return;const r=await api(act,{target:AL,tahun:FD.bulan.slice(0,4)});toast(a!=='nsend'?ok:r.push?'Peringatan terkirim, notifikasi HP dikirim':'Peringatan tersimpan. Notifikasi HP tidak terkirim, pakai WhatsApp.');if(a==='ndone')AL=null;await aFollow()}
+  if(!confirm(ask))return;const r=await api(act,{target:AL,tahun:FD.bulan.slice(0,4)});if(a==='nsend'&&!r.push)alert('Peringatan tersimpan, tapi notifikasi HP tidak terkirim.\nSebab: '+r.sebab);else toast(a==='nsend'?'Peringatan terkirim, notifikasi HP dikirim':ok);if(a==='ndone')AL=null;await aFollow()}
  else if(a==='af'){AF=b.dataset.f;aDash()}
  else if(a==='csv')await exportCsv();
  else if(a==='unpick'){const[j,p,t]=b.dataset.k.split('|');await api('awardPick',{jenis:j,periode:p,tingkat:t,target:''});aDash()}
