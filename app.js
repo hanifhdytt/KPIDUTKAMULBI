@@ -12,9 +12,9 @@ async function api(a,p={}){
  const j=await r.json().catch(()=>({error:'Respon server tidak valid'}));
  if(r.status===401&&a!=='login'){out();throw Error(j.error)}
  if(!j.ok)throw Error(j.error);return j.data}
-const out=()=>{stopScan();T='';U=null;PF=null;FM=null;AE=null;localStorage.clear();render()};
+const out=()=>{stopScan();T='';U=null;PF=null;FM=null;AE=null;AL=null;FD=null;localStorage.clear();render()};
 const V=h=>$('#v').innerHTML=h;
-const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',scan:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16',laporan:'M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h6',admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',profil:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'};
+const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',scan:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16',laporan:'M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h6',admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',notif:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',profil:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
 const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],fd=t=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(t||'');return m?`${m[3]} ${MON[+m[2]-1]} ${m[1]}`:esc(t)},ft=t=>fd(t)+(/\d\d:\d\d/.test(t||'')?', '+t.slice(11,16):'');
 const PH=(t,s='')=>`<div class="ph"><h1>${t}</h1><p>${s}</p></div>`;
@@ -41,12 +41,20 @@ function render(){
  paintWho();
  if(!U){nav.innerHTML='';return V(`<div class="login"><section class="lg-hero"><div class="lg-brand"><span class="lg-logo"><img src="logo.png" alt="" onerror="this.parentNode.style.display='none'"></span><b>Duta Kampus ULBI</b></div><div class="lg-chips"><span class="chip c1">Absensi via QR</span><span class="chip c2">Skor KPI bulanan</span><span class="chip c3">Member of the Month</span><span class="chip c4">Laporan mentoring</span></div><div class="lg-main"><svg class="lg-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1-7.1-2.4 7.1-2.4z"/></svg><h1>#The<wbr>Ambassador<wbr>OfULBI</h1><p>Absensi, penilaian, dan laporan Duta Kampus dalam satu tempat.</p></div><small class="lg-foot">© ${new Date().getFullYear()} Duta Kampus ULBI</small></section><section class="lg-form"><div class="lg-box"><h2>Selamat datang 👋</h2><p class="mut">Masuk dengan NIM dan PIN yang diberikan admin.</p><form id="lg"><label>NIM<input name="nim" placeholder="Masukkan NIM" inputmode="numeric" autocomplete="username" required></label><label>PIN<input name="pin" type="password" placeholder="Masukkan PIN" inputmode="numeric" autocomplete="current-password" required></label><button class="btn">Masuk</button></form><p class="lg-help">Lupa PIN? Hubungi admin Duta Kampus.</p></div><small class="lg-copy">© ${new Date().getFullYear()} Duta Kampus ULBI</small></section></div>`),
   $('#lg').onsubmit=e=>{e.preventDefault();go(async()=>{const d=await api('login',Object.fromEntries(new FormData(e.target)));T=d.token;U={nim:d.nim,nama:d.nama,role:d.role,divisi:d.divisi};localStorage.setItem('t',T);localStorage.setItem('u',JSON.stringify(U));render()})}}
- const tabs=[['home','Beranda'],['scan','Scan'],['laporan','Laporan'],['profil','Profil'],...(isA()?[['admin','Admin']]:[])],h=location.hash.slice(1)||'home';
- nav.innerHTML=tabs.map(([k,n])=>`<a href="#${k}" class="${k===h?'on':''}">${ico(k)}${n}</a>`).join('');
+ const tabs=[['home','Beranda'],['scan','Scan'],['laporan','Laporan'],['notif','Notifikasi'],['profil','Profil'],...(isA()?[['admin','Admin']]:[])],h=location.hash.slice(1)||'home';
+ nav.innerHTML=tabs.map(([k,n])=>`<a href="#${k}" class="${k===h?'on':''}">${ico(k)}${n}${k==='notif'?'<em class="badge" hidden></em>':''}</a>`).join('');
+ if(h!=='notif')api('notifications').then(d=>notifBadge(d.baru)).catch(()=>{});
  if(!PF)api('profile').then(p=>{PF=p;paintWho()}).catch(()=>{});
- stopScan();go(()=>({home,scan,laporan,profil,admin}[h]||home)());
+ stopScan();go(()=>({home,scan,laporan,notif,profil,admin}[h]||home)());
 }
 addEventListener('hashchange',()=>U&&render());
+
+const absenTbl=ev=>tbl(['Acara','Tanggal','Status'],ev.map(e=>[esc(e.acara),fd(e.tanggal),'<span class="pill belum">Belum</span>']));
+const notifBadge=n=>{const b=$('#nav a[href="#notif"] em');if(b){b.textContent=n||'';b.hidden=!n}};
+async function notif(){
+ V('<p class="mut">Memuat…</p>');const d=await api('notifications');
+ V(PH('Notifikasi','Pesan dari admin')+(d.rows.map(r=>`<div class="card ${r.dibaca_at?'':'baru'}"><div class="row"><b>Peringatan absensi ${esc(r.tahun)}</b>${r.dibaca_at?'':'<span class="pill open">Baru</span>'}</div><small>Dari ${esc(r.pengirim)} · ${ft(r.dikirim_at)}</small><p>Kamu tercatat ${r.events.length} kali tidak absen tanpa keterangan. Jika sebenarnya hadir, izin, atau sakit, segera hubungi admin.</p><details><summary>Lihat daftar acara</summary>${absenTbl(r.events)}</details></div>`).join('')||'<p class="mut">Belum ada notifikasi.</p>'));
+ if(d.baru)await api('notifRead');notifBadge(0)}
 
 /* ---- Beranda anggota: skor, penghargaan MOM/MOY, grafik kinerja pribadi ---- */
 async function home(){
@@ -167,15 +175,31 @@ const tgPreview=(nim,list)=>{const a=String(nim).slice(2,4);if(!/^\d{4,}$/.test(
 const roleOpts=cur=>['member','admin',...(U.role==='superadmin'?['superadmin']:[])].map(r=>`<option ${r===cur?'selected':''}>${r}</option>`).join('');
 async function aAnggota(){
  ML=await api('memberList');
- $('#av').innerHTML=`<div class="tb"><input id="mq" type="search" placeholder="Cari nama / NIM…"><button class="btn sm" data-a="madd">+ Tambah anggota</button></div><div class="row" style="margin:0 0 8px"><p class="mut" style="margin:0">${ML.length} anggota</p>${ML.some(m=>m.role==='member')?'<button class="btn ghost sm" data-a="mdelall">Hapus semua anggota</button>':''}</div><div id="ml">`
- +tbl(['Nama','NIM','Divisi','Tingkat','Role','Aksi'],ML.map(m=>[`<div class="who">${acAva(m)}<b>${esc(m.nama)}</b></div>`,esc(m.nim),esc(m.divisi),tgPill(m.tingkat)||'-',`<span class="pill">${esc(m.role)}</span>`,`<button class="btn ghost sm" data-a="medit" data-n="${esc(m.nim)}">Ubah</button> <button class="btn ghost sm" data-a="mdel" data-n="${esc(m.nim)}">Hapus</button>`]),'c')+'</div>';
- paintAva()}
+ $('#av').innerHTML=`<div class="cols"><form id="mf" class="card"><h3 class="sh" style="margin-top:0">Tambah anggota</h3><label>NIM<input name="target" inputmode="numeric" pattern="\\d{4,20}" required></label><p id="tgh" class="mut" style="margin:-6px 0 14px;font-size:.82rem">${tgPreview('',ML)}</p><label>Nama<input name="nama" required></label><label>Divisi<input name="divisi"></label><label>Role<select name="role">${roleOpts('member')}</select></label><label>PIN awal<input name="newPin" inputmode="numeric" minlength="4" required></label><button class="btn">Tambah anggota</button></form>`
+ +`<div><input id="mq" placeholder="Cari nama / NIM…" style="margin:0 0 12px"><div class="row" style="margin:0 0 8px"><p class="mut" style="margin:0">${ML.length} anggota</p>${ML.some(m=>m.role==='member')?'<button class="btn ghost sm" data-a="mdelall">Hapus semua anggota</button>':''}</div><div id="ml">`
+ +tbl(['Nama','NIM','Divisi','Tingkat','Role','Aksi'],ML.map(m=>[`<div class="who">${acAva(m)}<b>${esc(m.nama)}</b></div>`,esc(m.nim),esc(m.divisi),tgPill(m.tingkat)||'-',`<span class="pill">${esc(m.role)}</span>`,`<button class="btn ghost sm" data-a="medit" data-n="${esc(m.nim)}">Ubah</button> <button class="btn ghost sm" data-a="mdel" data-n="${esc(m.nim)}">Hapus</button>`]),'c')+'</div></div></div>';
+ paintAva();
+ $('#mf').onsubmit=e=>{e.preventDefault();go(async()=>{await api('memberSave',{...Object.fromEntries(new FormData(e.target)),isNew:true});toast('Anggota ditambahkan');aAnggota()})}}
 
 /* -- Tindak lanjut (Super Admin) -- */
+let AL=null,FD=null;
 async function aFollow(){
- if(!AM2)AM2=bln();const d=await api('followups',{bulan:AM2});
- $('#av').innerHTML=`<div class="card"><label style="margin:0">Bulan<input type="month" id="fm" value="${AM2}"></label><p class="mut" style="margin:10px 0 0">Anggota dengan rata-rata keaktifan dan eksekusi di bawah ${d.threshold} · ${d.total} anggota</p></div>`
+ if(!AM2)AM2=bln();const d=FD=await api('followups',{bulan:AM2});
+ if(AL)return aAbsen();
+ const ab=d.absen||[];
+ $('#av').innerHTML=`<div class="card"><label style="margin:0">Bulan<input type="month" id="fm" value="${AM2}"></label></div>`
+ +`<h3 class="sh">Peringatan absensi ${d.bulan.slice(0,4)}</h3><p class="mut">Tidak absen tanpa keterangan minimal ${d.batasAbsen||3} kali · ${ab.length} anggota. Klik nama untuk melihat detail.</p>`
+ +(ab.map(m=>`<button class="card warn-item" data-a="absen" data-n="${esc(m.nim)}"><span><b>${esc(m.nama)}</b><small>${esc(m.divisi||'-')} · ${m.notif?(m.notif.dibaca_at?'pesan sudah dibaca':'pesan terkirim'):'belum dikirimi pesan'}</small></span><span class="pill">${m.events.length} kali</span></button>`).join('')||'<p class="mut">Tidak ada peringatan.</p>')
+ +`<h3 class="sh">Nilai di bawah standar</h3><p class="mut">Rata-rata keaktifan dan eksekusi di bawah ${d.threshold} pada ${bn(d.bulan)} · ${d.total} anggota</p>`
  +tbl(['Nama','Divisi','Keaktifan','Eksekusi','Rata-rata','Catatan'],d.rows.map(r=>[esc(r.nama),esc(r.divisi),f1(r.keaktifan),f1(r.eksekusi),`<span class="pill open">${r.avg}</span>`,esc(r.catatan||'-')]))}
+function aAbsen(){
+ const m=(FD.absen||[]).find(x=>x.nim===AL);
+ if(!m){AL=null;return aFollow()}
+ $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="absenback">← Tindak lanjut</button><h2 class="evt">${esc(m.nama)}</h2><small>NIM ${esc(m.nim)} · ${esc(m.divisi||'-')}</small></div><span class="pill open">${m.events.length} kali tanpa keterangan di ${FD.bulan.slice(0,4)}</span></div>`+`<div class="card"><p style="margin:0 0 10px">${m.notif?'Pesan dikirim '+ft(m.notif.dikirim_at)+(m.notif.dibaca_at?', sudah dibaca.':', belum dibaca.'):'Anggota ini belum dikirimi pesan.'}</p>`
+ +(m.events.length>=(FD.batasAbsen||3)?`<button class="btn sm" data-a="nsend">${m.notif?'Kirim ulang':'Kirim peringatan'}</button> `:'')
+ +(m.notif?'<button class="btn ghost sm" data-a="ndel">Hapus pesan</button> ':'')
+ +'<button class="btn ghost sm" data-a="ndone">Hapus tindakan</button></div>'+absenTbl(m.events);
+ scrollTo(0,0)}
 
 /* -- Verifikasi permintaan ganti PIN -- */
 async function aPin(){
@@ -201,14 +225,15 @@ async function paintAva(){try{FM=FM||await api('memberFotos')}catch{return}docum
 async function aAcara(){
  if(AE)return aAcDetail();
  const ev=await api('events');
- $('#av').innerHTML=`<div class="row" style="margin:0 0 12px"><p class="mut" style="margin:0">${ev.length} acara</p><div class="acts"><button class="btn ghost sm" data-xls="all">Unduh arsip XLSX</button><button class="btn sm" data-a="evnew">+ Acara baru</button></div></div>`
+ $('#av').innerHTML=`<div class="cols"><form id="ef" class="card"><h3 class="sh" style="margin-top:0">Acara baru</h3><label>Nama<input name="nama" required></label><label>Tanggal<input type="date" name="tanggal" required></label><button class="btn">Buat acara</button></form><div>`
  +tbl(['Acara','Tanggal','Status','Hadir','Aksi'],ev.slice().reverse().map(e=>[`<button class="lnk" data-a="evopen" data-id="${e.id}">${esc(e.nama)}</button>`,fd(e.tanggal),`<span class="pill ${e.status}">${e.status}</span>`,e.hadir+' hadir',
-  `<button class="btn sm" data-a="evopen" data-id="${e.id}">Kelola</button> `+(e.status==='open'?`<button class="btn ghost sm" data-a="st" data-id="${e.id}" data-s="closed">Tutup</button>`:`<button class="btn ghost sm" data-a="st" data-id="${e.id}" data-s="open">Buka</button>`)+` <button class="btn ghost sm" data-a="evdel" data-id="${e.id}">Hapus</button>`]),'c')}
+  `<button class="btn sm" data-a="evopen" data-id="${e.id}">Kelola</button> `+(e.status==='open'?`<button class="btn ghost sm" data-a="st" data-id="${e.id}" data-s="closed">Tutup</button>`:`<button class="btn ghost sm" data-a="st" data-id="${e.id}" data-s="open">Buka</button>`)+` <button class="btn ghost sm" data-a="evdel" data-id="${e.id}">Hapus</button>`]),'c')+'</div></div>';
+ $('#ef').onsubmit=e=>{e.preventDefault();go(async()=>{await api('createEvent',Object.fromEntries(new FormData(e.target)));aAcara()})}}
 async function aAcDetail(){
  const [ev,rows]=await Promise.all([api('events'),api('attendanceManage',{id:AE})]),e=ev.find(x=>x.id===AE);
  if(!e){AE=null;return aAcara()}
  AD={e,rows:rows.filter(x=>x.nim!=='00000000'),q:'',f:''};
- $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="evback">← Semua acara</button><h2 class="evt">${esc(e.nama)}</h2><small>${fd(e.tanggal)} · <span class="pill ${e.status}">${e.status}</span></small></div><div class="acts"><button class="btn ghost sm" data-xls="${e.id}">Unduh XLSX</button><button class="btn ghost sm" data-a="qr">Tampilkan QR</button><button class="btn sm" data-a="st" data-id="${e.id}" data-s="${e.status==='open'?'closed':'open'}">${e.status==='open'?'Tutup absensi':'Buka absensi'}</button></div></div>`
+ $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="evback">← Semua acara</button><h2 class="evt">${esc(e.nama)}</h2><small>${fd(e.tanggal)} · <span class="pill ${e.status}">${e.status}</span></small></div><div class="acts"><button class="btn ghost sm" data-a="qr">Tampilkan QR</button><button class="btn sm" data-a="st" data-id="${e.id}" data-s="${e.status==='open'?'closed':'open'}">${e.status==='open'?'Tutup absensi':'Buka absensi'}</button></div></div>`
  +`<div class="mini" id="mn"></div><div class="tb"><input id="ac_q" type="search" placeholder="Cari nama, NIM, divisi…"><select id="ac_f"><option value="">Semua status</option>${Object.entries(AST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div id="at"></div>`;
  drawAtt()}
 function drawAtt(){
@@ -242,16 +267,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='cam')await startScan();
  else if(a==='edit'){const r=RL.reports.find(x=>x.id==id),f=$('#lf');f.jenis.value=r.jenis;f.periode.value=r.periode;f.judul.value=r.judul;f.isi.value=r.isi;f.onchange();f.scrollIntoView()}
  else if(a==='delr'){if(confirm('Hapus laporan ini?')){await api('laporanDelete',{id});laporan()}}
- else if(a==='atab'){AT=b.dataset.t;AE=null;admin()}
+ else if(a==='atab'){AT=b.dataset.t;AE=null;AL=null;admin()}
+ else if(a==='absen'){AL=b.dataset.n;aAbsen()}
+ else if(a==='absenback'){AL=null;await aFollow()}
+ else if(a==='nsend'||a==='ndel'||a==='ndone'){
+  const [act,ask,ok]={nsend:['notifSend','Kirim peringatan ke anggota ini?','Peringatan terkirim'],ndel:['notifDelete','Hapus pesan dari notifikasi anggota?','Pesan dihapus'],ndone:['followupDone','Hapus dari Tindak lanjut? Pesannya juga ikut terhapus. Muncul lagi jika ada ketidakhadiran baru.','Tindakan dihapus']}[a];
+  if(!confirm(ask))return;await api(act,{target:AL,tahun:FD.bulan.slice(0,4)});toast(ok);if(a==='ndone')AL=null;await aFollow()}
  else if(a==='af'){AF=b.dataset.f;aDash()}
  else if(a==='csv')await exportCsv();
  else if(a==='unpick'){const[j,p,t]=b.dataset.k.split('|');await api('awardPick',{jenis:j,periode:p,tingkat:t,target:''});aDash()}
  else if(a==='sc'){const r=b.closest('.nr');await api('score',{bulan:AM2,target:r.dataset.nim,keaktifan:r.querySelector('[name=k]').value||0,eksekusi:r.querySelector('[name=e]').value||0,catatan:r.querySelector('[name=c]').value});toast('Nilai tersimpan')}
-
- else if(a==='madd'){dlgOpen(`<h3 class="sh" style="margin-top:0">Tambah anggota</h3><form id="mf"><label>NIM<input name="target" inputmode="numeric" pattern="\\d{4,20}" required></label><p id="tgh" class="mut" style="margin:-6px 0 14px;font-size:.82rem">${tgPreview('',ML)}</p><label>Nama<input name="nama" required></label><label>Divisi<input name="divisi"></label><label>Role<select name="role">${roleOpts('member')}</select></label><label>PIN awal<input name="newPin" inputmode="numeric" minlength="4" required></label><button class="btn">Tambah anggota</button></form><button class="btn ghost" style="margin-top:8px" onclick="this.closest('dialog').close()">Batal</button>`);
-  $('#mf').onsubmit=ev=>{ev.preventDefault();go(async()=>{await api('memberSave',{...Object.fromEntries(new FormData(ev.target)),isNew:true});$('#dlg').close();toast('Anggota ditambahkan');aAnggota()})}}
- else if(a==='evnew'){dlgOpen(`<h3 class="sh" style="margin-top:0">Acara baru</h3><form id="ef"><label>Nama<input name="nama" required></label><label>Tanggal<input type="date" name="tanggal" required></label><button class="btn">Buat acara</button></form><button class="btn ghost" style="margin-top:8px" onclick="this.closest('dialog').close()">Batal</button>`);
-  $('#ef').onsubmit=ev=>{ev.preventDefault();go(async()=>{await api('createEvent',Object.fromEntries(new FormData(ev.target)));$('#dlg').close();toast('Acara dibuat')})}}
  else if(a==='medit'){const m=ML.find(x=>x.nim===b.dataset.n);dlgOpen(`<h3 class="sh" style="margin-top:0">Ubah anggota</h3><form id="ef2"><p class="mut" style="margin:0 0 12px">NIM ${esc(m.nim)} · ${m.tingkat?TG[m.tingkat]:'tanpa tingkat'}</p><label>Nama<input name="nama" value="${esc(m.nama)}" required></label><label>Divisi<input name="divisi" value="${esc(m.divisi)}"></label><label>Role<select name="role">${roleOpts(m.role)}</select></label><label>PIN baru (kosongkan jika tidak diganti)<input name="newPin" inputmode="numeric" minlength="4"></label><button class="btn">Simpan</button></form><button class="btn ghost" style="margin-top:8px" onclick="this.closest('dialog').close()">Batal</button>`);
   $('#ef2').onsubmit=ev=>{ev.preventDefault();go(async()=>{await api('memberSave',{...Object.fromEntries(new FormData(ev.target)),target:m.nim});$('#dlg').close();toast('Anggota diperbarui');aAnggota()})}}
  else if(a==='mdelall'){const n=ML.filter(m=>m.role==='member').length;if(!n)return;if(!confirm('Hapus SEMUA '+n+' anggota berrole member? Admin dan Super Admin tidak ikut terhapus. Absensi, nilai, dan laporan mereka hilang PERMANEN. Pastikan sudah ekspor rekap/backup.'))return;const t=prompt('Ketik HAPUS SEMUA untuk melanjutkan:');if(t!=='HAPUS SEMUA'){toast('Dibatalkan');return}const r=await api('memberDeleteAll',{confirm:t});toast(r+' anggota dihapus');aAnggota()}
