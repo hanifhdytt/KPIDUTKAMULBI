@@ -201,14 +201,14 @@ async function paintAva(){try{FM=FM||await api('memberFotos')}catch{return}docum
 async function aAcara(){
  if(AE)return aAcDetail();
  const ev=await api('events');
- $('#av').innerHTML=`<div class="row" style="margin:0 0 12px"><p class="mut" style="margin:0">${ev.length} acara</p><button class="btn sm" data-a="evnew">+ Acara baru</button></div>`
+ $('#av').innerHTML=`<div class="row" style="margin:0 0 12px"><p class="mut" style="margin:0">${ev.length} acara</p><div class="acts"><button class="btn ghost sm" data-xls="all">Unduh arsip XLSX</button><button class="btn sm" data-a="evnew">+ Acara baru</button></div></div>`
  +tbl(['Acara','Tanggal','Status','Hadir','Aksi'],ev.slice().reverse().map(e=>[`<button class="lnk" data-a="evopen" data-id="${e.id}">${esc(e.nama)}</button>`,fd(e.tanggal),`<span class="pill ${e.status}">${e.status}</span>`,e.hadir+' hadir',
   `<button class="btn sm" data-a="evopen" data-id="${e.id}">Kelola</button> `+(e.status==='open'?`<button class="btn ghost sm" data-a="st" data-id="${e.id}" data-s="closed">Tutup</button>`:`<button class="btn ghost sm" data-a="st" data-id="${e.id}" data-s="open">Buka</button>`)+` <button class="btn ghost sm" data-a="evdel" data-id="${e.id}">Hapus</button>`]),'c')}
 async function aAcDetail(){
  const [ev,rows]=await Promise.all([api('events'),api('attendanceManage',{id:AE})]),e=ev.find(x=>x.id===AE);
  if(!e){AE=null;return aAcara()}
  AD={e,rows:rows.filter(x=>x.nim!=='00000000'),q:'',f:''};
- $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="evback">← Semua acara</button><h2 class="evt">${esc(e.nama)}</h2><small>${fd(e.tanggal)} · <span class="pill ${e.status}">${e.status}</span></small></div><div class="acts"><button class="btn ghost sm" data-a="qr">Tampilkan QR</button><button class="btn sm" data-a="st" data-id="${e.id}" data-s="${e.status==='open'?'closed':'open'}">${e.status==='open'?'Tutup absensi':'Buka absensi'}</button></div></div>`
+ $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="evback">← Semua acara</button><h2 class="evt">${esc(e.nama)}</h2><small>${fd(e.tanggal)} · <span class="pill ${e.status}">${e.status}</span></small></div><div class="acts"><button class="btn ghost sm" data-xls="${e.id}">Unduh XLSX</button><button class="btn ghost sm" data-a="qr">Tampilkan QR</button><button class="btn sm" data-a="st" data-id="${e.id}" data-s="${e.status==='open'?'closed':'open'}">${e.status==='open'?'Tutup absensi':'Buka absensi'}</button></div></div>`
  +`<div class="mini" id="mn"></div><div class="tb"><input id="ac_q" type="search" placeholder="Cari nama, NIM, divisi…"><select id="ac_f"><option value="">Semua status</option>${Object.entries(AST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div id="at"></div>`;
  drawAtt()}
 function drawAtt(){
