@@ -188,10 +188,13 @@ async function aFollow(){
  if(AL)return aAbsen();
  const ab=d.absen||[];
  $('#av').innerHTML=`<div class="card"><label style="margin:0">Bulan<input type="month" id="fm" value="${AM2}"></label></div>`
- +`<h3 class="sh">Peringatan absensi ${d.bulan.slice(0,4)}</h3><p class="mut">Tidak absen tanpa keterangan minimal ${d.batasAbsen||3} kali · ${ab.length} anggota. Klik nama untuk melihat detail.</p>`
- +(ab.map(m=>`<button class="card warn-item" data-a="absen" data-n="${esc(m.nim)}"><span><b>${esc(m.nama)}</b><small>${esc(m.divisi||'-')} · ${m.notif?(m.notif.dibaca_at?'pesan sudah dibaca':'pesan terkirim'):'belum dikirimi pesan'}</small></span><span class="pill">${m.events.length} kali</span></button>`).join('')||'<p class="mut">Tidak ada peringatan.</p>')
+ +`<h3 class="sh">Peringatan absensi ${d.bulan.slice(0,4)}</h3><p class="mut">Tidak absen tanpa keterangan minimal ${d.batasAbsen||3} kali · ${ab.length} anggota. Klik Detail untuk melihat acaranya.</p>`
+ +tbl(['Anggota','Divisi','Tidak hadir','Pesan','Aksi'],ab.map(m=>[acWho(m),esc(m.divisi||'-'),`<b>${m.events.length} kali</b>`,
+  !m.notif?'<span class="pill">Belum dikirim</span>':m.notif.dibaca_at?'<span class="pill hadir">Sudah dibaca</span>':'<span class="pill izin">Terkirim</span>',
+  `<button class="btn ghost sm" data-a="absen" data-n="${esc(m.nim)}">Detail</button>`]),'c')
  +`<h3 class="sh">Nilai di bawah standar</h3><p class="mut">Rata-rata keaktifan dan eksekusi di bawah ${d.threshold} pada ${bn(d.bulan)} · ${d.total} anggota</p>`
- +tbl(['Nama','Divisi','Keaktifan','Eksekusi','Rata-rata','Catatan'],d.rows.map(r=>[esc(r.nama),esc(r.divisi),f1(r.keaktifan),f1(r.eksekusi),`<span class="pill open">${r.avg}</span>`,esc(r.catatan||'-')]))}
+ +tbl(['Nama','Divisi','Keaktifan','Eksekusi','Rata-rata','Catatan'],d.rows.map(r=>[esc(r.nama),esc(r.divisi),f1(r.keaktifan),f1(r.eksekusi),`<span class="pill open">${r.avg}</span>`,esc(r.catatan||'-')]));
+ paintAva()}
 function aAbsen(){
  const m=(FD.absen||[]).find(x=>x.nim===AL);
  if(!m){AL=null;return aFollow()}
