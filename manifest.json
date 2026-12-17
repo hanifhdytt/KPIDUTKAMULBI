@@ -1,0 +1,10 @@
+{
+  "name": "KPI Duta Kampus ULBI",
+  "short_name": "KPI Duta",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "logo-icon.png", "sizes": "any", "type": "image/png" }]
+}
