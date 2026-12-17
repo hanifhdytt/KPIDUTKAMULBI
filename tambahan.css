@@ -31,3 +31,22 @@
 .rg-ok h2 { margin: 0 0 var(--s2); font-size: 1.3rem; }
 .rg-ok > p { margin: 0 0 var(--s4); }
 .rg-ok .btn { margin-top: var(--s2); }
+
+/* ---- perapihan halaman Anggota & Acara ----
+   Kolom grid (.cols) otomatis selebar isinya sehingga tabel mendorong halaman melewati
+   tepi kanan layar. min-width:0 membuat kolom boleh menyusut; tabel lalu bergeser ke
+   samping di dalam kotaknya sendiri (.tbl sudah overflow-x:auto). */
+.cols > *, #av > * { min-width: 0; }
+.tbl { max-width: 100%; }
+@media (min-width: 700px) {
+  .tbl .who { min-width: 140px; }   /* nama tidak terpecah jadi 4 baris sempit */
+  .tbl th, .tbl td { padding-left: 8px; padding-right: 8px; }
+  /* kolom Aksi menempel di tepi kanan kotak: tombol selalu terlihat walau tabel digeser */
+  .tbl th:last-child, .tbl td:last-child {
+    position: sticky; right: 0;
+    box-shadow: -8px 0 8px -8px rgba(22, 34, 74, .18);
+  }
+  .tbl td:last-child { background: var(--c); }
+  .tbl th:last-child { background: var(--bg); }
+}
+@media (min-width: 900px) { .cols { grid-template-columns: 280px minmax(0, 1fr); } }
