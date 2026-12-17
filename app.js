@@ -12,7 +12,7 @@ async function api(a,p={}){
  const j=await r.json().catch(()=>({error:'Respon server tidak valid'}));
  if(r.status===401&&a!=='login'){out();throw Error(j.error)}
  if(!j.ok)throw Error(j.error);return j.data}
-const out=()=>{stopScan();T='';U=null;PF=null;FM=null;AE=null;AL=null;FD=null;localStorage.clear();render()};
+const out=()=>{curSub().then(s=>s&&s.unsubscribe()).catch(()=>{});stopScan();T='';U=null;PF=null;FM=null;AE=null;AL=null;FD=null;localStorage.clear();render()};
 const V=h=>$('#v').innerHTML=h;
 const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',scan:'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16',laporan:'M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h6',admin:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',notif:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',profil:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
@@ -51,9 +51,27 @@ addEventListener('hashchange',()=>U&&render());
 
 const absenTbl=ev=>tbl(['Acara','Tanggal','Status'],ev.map(e=>[esc(e.acara),fd(e.tanggal),'<span class="pill belum">Belum</span>']));
 const notifBadge=n=>{const b=$('#nav a[href="#notif"] em');if(b){b.textContent=n||'';b.hidden=!n}};
+/* -- Web Push: aktifkan / matikan di perangkat ini -- */
+const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const curSub=async()=>{if(!canPush())return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null};
+const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+async function pushOn(){
+ if(await Notification.requestPermission()!=='granted')throw Error('Izin notifikasi belum diberikan. Aktifkan lewat pengaturan browser.');
+ const{key}=await api('pushKey');if(!key)throw Error('Notifikasi HP belum diaktifkan di server');
+ await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;
+ const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
+ await api('pushSubscribe',{endpoint:s.endpoint})}
+async function pushOff(){const s=await curSub();if(!s)return;await api('pushUnsubscribe',{endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}
+async function pushCard(){
+ if(!canPush())return'<div class="card"><b>Notifikasi HP belum tersedia</b><p>Di iPhone, buka menu Bagikan di Safari, pilih Tambah ke Layar Utama, lalu buka aplikasinya dari ikon tersebut.</p></div>';
+ const on=Notification.permission==='granted'&&await curSub().catch(()=>null);
+ if(on)api('pushSubscribe',{endpoint:on.endpoint}).catch(()=>{});
+ return`<div class="card"><b>${on?'Notifikasi aktif di perangkat ini':'Dapatkan notifikasi walau website ditutup'}</b><p><button class="btn sm ${on?'ghost':''}" data-a="${on?'pushoff':'pushon'}">${on?'Matikan':'Aktifkan notifikasi'}</button></p></div>`}
+const waLink=m=>'https://wa.me/?text='+encodeURIComponent(`Halo ${m.nama}, kamu tercatat ${m.events.length} kali tidak absen tanpa keterangan di tahun ${FD.bulan.slice(0,4)}. Cek detailnya di ${location.origin+location.pathname}#notif`);
 async function notif(){
  V('<p class="mut">Memuat…</p>');const d=await api('notifications');
- V(PH('Notifikasi','Pesan dari admin')+(d.rows.map(r=>`<div class="card ${r.dibaca_at?'':'baru'}"><div class="row"><b>Peringatan absensi ${esc(r.tahun)}</b>${r.dibaca_at?'':'<span class="pill open">Baru</span>'}</div><small>Dari ${esc(r.pengirim)} · ${ft(r.dikirim_at)}</small><p>Kamu tercatat ${r.events.length} kali tidak absen tanpa keterangan. Jika sebenarnya hadir, izin, atau sakit, segera hubungi admin.</p><details><summary>Lihat daftar acara</summary>${absenTbl(r.events)}</details></div>`).join('')||'<p class="mut">Belum ada notifikasi.</p>'));
+ const pc=await pushCard();
+ V(PH('Notifikasi','Pesan dari admin')+pc+(d.rows.map(r=>`<div class="card ${r.dibaca_at?'':'baru'}"><div class="row"><b>Peringatan absensi ${esc(r.tahun)}</b>${r.dibaca_at?'':'<span class="pill open">Baru</span>'}</div><small>Dari ${esc(r.pengirim)} · ${ft(r.dikirim_at)}</small><p>Kamu tercatat ${r.events.length} kali tidak absen tanpa keterangan. Jika sebenarnya hadir, izin, atau sakit, segera hubungi admin.</p><details><summary>Lihat daftar acara</summary>${absenTbl(r.events)}</details></div>`).join('')||'<p class="mut">Belum ada notifikasi.</p>'));
  if(d.baru)await api('notifRead');notifBadge(0)}
 
 /* ---- Beranda anggota: skor, penghargaan MOM/MOY, grafik kinerja pribadi ---- */
@@ -201,7 +219,8 @@ function aAbsen(){
  $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="absenback">← Tindak lanjut</button><h2 class="evt">${esc(m.nama)}</h2><small>NIM ${esc(m.nim)} · ${esc(m.divisi||'-')}</small></div><span class="pill open">${m.events.length} kali tanpa keterangan di ${FD.bulan.slice(0,4)}</span></div>`+`<div class="card"><p style="margin:0 0 10px">${m.notif?'Pesan dikirim '+ft(m.notif.dikirim_at)+(m.notif.dibaca_at?', sudah dibaca.':', belum dibaca.'):'Anggota ini belum dikirimi pesan.'}</p>`
  +(m.events.length>=(FD.batasAbsen||3)?`<button class="btn sm" data-a="nsend">${m.notif?'Kirim ulang':'Kirim peringatan'}</button> `:'')
  +(m.notif?'<button class="btn ghost sm" data-a="ndel">Hapus pesan</button> ':'')
- +'<button class="btn ghost sm" data-a="ndone">Hapus tindakan</button></div>'+absenTbl(m.events);
+ +'<button class="btn ghost sm" data-a="ndone">Hapus tindakan</button>'
+ +(m.events.length>=(FD.batasAbsen||3)?` <a class="btn ghost sm" style="display:inline-block;width:auto;text-decoration:none" href="${esc(waLink(m))}" target="_blank" rel="noopener">Kirim via WhatsApp</a>`:'')+'</div>'+absenTbl(m.events);
  scrollTo(0,0)}
 
 /* -- Verifikasi permintaan ganti PIN -- */
@@ -266,7 +285,9 @@ async function exportCsv(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(l=>l.map(csvCell).join(',')).join('\n')],{type:'text/csv'}));a.download='rekap-kpi-'+d.year+'.csv';document.body.appendChild(a);a.click();a.remove()}
 const dlgOpen=h=>{$('#dlg').innerHTML=h;$('#dlg').showModal()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;go(async()=>{
- if(a==='out'){await api('logout').catch(()=>{});out()}
+ if(a==='out'){await pushOff().catch(()=>{});await api('logout').catch(()=>{});out()}
+ else if(a==='pushon'){await pushOn();toast('Notifikasi aktif');notif()}
+ else if(a==='pushoff'){await pushOff();toast('Notifikasi dimatikan');notif()}
  else if(a==='cam')await startScan();
  else if(a==='edit'){const r=RL.reports.find(x=>x.id==id),f=$('#lf');f.jenis.value=r.jenis;f.periode.value=r.periode;f.judul.value=r.judul;f.isi.value=r.isi;f.onchange();f.scrollIntoView()}
  else if(a==='delr'){if(confirm('Hapus laporan ini?')){await api('laporanDelete',{id});laporan()}}
@@ -275,7 +296,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='absenback'){AL=null;await aFollow()}
  else if(a==='nsend'||a==='ndel'||a==='ndone'){
   const [act,ask,ok]={nsend:['notifSend','Kirim peringatan ke anggota ini?','Peringatan terkirim'],ndel:['notifDelete','Hapus pesan dari notifikasi anggota?','Pesan dihapus'],ndone:['followupDone','Hapus dari Tindak lanjut? Pesannya juga ikut terhapus. Muncul lagi jika ada ketidakhadiran baru.','Tindakan dihapus']}[a];
-  if(!confirm(ask))return;await api(act,{target:AL,tahun:FD.bulan.slice(0,4)});toast(ok);if(a==='ndone')AL=null;await aFollow()}
+  if(!confirm(ask))return;const r=await api(act,{target:AL,tahun:FD.bulan.slice(0,4)});toast(a!=='nsend'?ok:r.push?'Peringatan terkirim, notifikasi HP dikirim':'Peringatan tersimpan. Notifikasi HP tidak terkirim, pakai WhatsApp.');if(a==='ndone')AL=null;await aFollow()}
  else if(a==='af'){AF=b.dataset.f;aDash()}
  else if(a==='csv')await exportCsv();
  else if(a==='unpick'){const[j,p,t]=b.dataset.k.split('|');await api('awardPick',{jenis:j,periode:p,tingkat:t,target:''});aDash()}
