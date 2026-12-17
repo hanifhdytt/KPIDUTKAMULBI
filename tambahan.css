@@ -49,3 +49,13 @@
   .tbl td:last-child { background: var(--c); }
   .tbl th:last-child { background: var(--bg); }
 }
+@media (min-width: 900px) { .cols { grid-template-columns: 280px minmax(0, 1fr); } }
+/* -- peringatan absensi & notifikasi -- */
+.card.baru { border-left: 3px solid var(--a); }
+.card summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+.card details .tbl { margin-top: var(--s2); }
+.warn-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s2); font: inherit; color: var(--t); text-align: left; cursor: pointer; }
+.warn-item small { display: block; }
+.warn-item:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+nav .badge { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 3px; border-radius: 8px; background: var(--a); color: #fff; font-size: .65rem; font-style: normal; line-height: 16px; text-align: center; }
+nav .badge[hidden] { display: none; }
