@@ -1,8 +1,8 @@
 // Service worker: hanya untuk notifikasi (tidak menyimpan cache halaman).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('push', e => e.waitUntil(self.registration.showNotification('KPI Duta Kampus ULBI', {
-  body: 'Ada peringatan absensi baru dari admin. Ketuk untuk melihat.',
-  icon: 'logo-icon.png', tag: 'peringatan-absensi', renotify: true
+  body: 'Ada notifikasi baru. Ketuk untuk melihat.',
+  icon: 'logo-icon.png', tag: 'notifikasi', renotify: true
 })));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
