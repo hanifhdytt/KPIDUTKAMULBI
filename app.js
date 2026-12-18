@@ -75,7 +75,9 @@ const waLink=m=>'https://wa.me/?text='+encodeURIComponent(`Halo ${m.nama}, kamu 
 async function notif(){
  V('<p class="mut">Memuat…</p>');const d=await api('notifications');
  const pc=await pushCard();
- V(PH('Notifikasi','Pesan dari admin')+pc+(d.rows.map(r=>`<div class="card ${r.dibaca_at?'':'baru'}"><div class="row"><b>Peringatan absensi ${esc(r.tahun)}</b>${r.dibaca_at?'':'<span class="pill open">Baru</span>'}</div><small>Dari ${esc(r.pengirim)} · ${ft(r.dikirim_at)}</small><p>Kamu tercatat ${r.events.length} kali tidak absen tanpa keterangan. Jika sebenarnya hadir, izin, atau sakit, segera hubungi admin.</p><details><summary>Lihat daftar acara</summary>${absenTbl(r.events)}</details></div>`).join('')||'<p class="mut">Belum ada notifikasi.</p>'));
+ const it=[...d.rows.map(r=>({t:r.dikirim_at,h:`<div class="card ${r.dibaca_at?'':'baru'}"><div class="row"><b>Peringatan absensi ${esc(r.tahun)}</b>${r.dibaca_at?'':'<span class="pill open">Baru</span>'}</div><small>Dari ${esc(r.pengirim)} · ${ft(r.dikirim_at)}</small><p>Kamu tercatat ${r.events.length} kali tidak absen tanpa keterangan. Jika sebenarnya hadir, izin, atau sakit, segera hubungi admin.</p><details><summary>Lihat daftar acara</summary>${absenTbl(r.events)}</details></div>`})),
+  ...(d.acara||[]).map(x=>({t:x.created_at,h:`<div class="card ${x.dibaca?'':'baru'}"><div class="row"><b>Acara baru</b>${x.dibaca?'':'<span class="pill open">Baru</span>'}</div><small>${ft(x.created_at)}</small><p style="margin:6px 0 0"><b>${esc(x.nama)}</b><br>Tanggal acara: ${fd(x.tanggal)}</p></div>`}))].sort((a,b)=>b.t.localeCompare(a.t));
+ V(PH('Notifikasi','Peringatan dari admin dan acara terbaru')+pc+(it.map(x=>x.h).join('')||'<p class="mut">Belum ada notifikasi.</p>'));
  if(d.baru)await api('notifRead');notifBadge(0)}
 
 /* ---- Beranda anggota: skor, penghargaan MOM/MOY, grafik kinerja pribadi ---- */
