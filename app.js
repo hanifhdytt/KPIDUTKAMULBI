@@ -98,7 +98,7 @@ const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Imag
 async function pickFoto(file){
  if(!file)return;if(file.size>15*1024*1024)throw Error('Ukuran foto maksimal 15 MB');
  if(file.type&&!/^image\//.test(file.type))throw Error('File harus berupa gambar (JPG, PNG, WebP)');
- const im=await loadImg(file),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
+  const im=await loadImg(file),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
  if(!m)throw Error('Foto tidak bisa dibaca. Coba format JPG atau PNG.');
  const sz=512,c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,sz,sz);x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,sz,sz);
@@ -112,12 +112,49 @@ async function profil(){
  V(PH('Profil','Kelola foto, nama, dan PIN akunmu')
  +`<div class="cols"><div><div class="card" style="text-align:center">${p.foto?`<img class="pf" src="${esc(p.foto)}" alt="Foto profil">`:`<span class="pf">${esc((p.nama||'?')[0])}</span>`}<h3 style="margin:10px 0 2px">${esc(p.nama)}</h3><small>NIM ${esc(p.nim)} · ${esc(p.divisi||'-')}</small><div style="margin:8px 0 14px">${tgPill(p.tingkat)} <span class="pill">${esc(p.role)}</span></div><label class="btn" style="margin-bottom:8px;cursor:pointer">Pilih foto<input type="file" accept="image/*" id="pfile" hidden></label>${p.foto?'<button class="btn ghost" data-a="pfdel">Hapus foto</button>':''}<p class="mut" style="font-size:.8rem;margin:10px 0 0">Ukuran foto maks. 15 MB (JPG, PNG, WebP). Foto otomatis dipotong persegi dan diperkecil.</p></div></div><div>`
  +`<form id="nf" class="card"><h3 class="sh" style="margin-top:0">Nama</h3><label>Nama lengkap<input name="nama" value="${esc(p.nama)}" minlength="2" maxlength="80" required></label><button class="btn">Simpan nama</button></form>`
+ +`<div class="card"><h3 class="sh" style="margin-top:0">Face Recognition</h3><p class="mut">Daftarkan wajah untuk verifikasi tambahan saat melakukan absensi QR. Foto kamera diproses di perangkat; server hanya menyimpan face descriptor.</p><p id="faceState" class="note">Memeriksa status…</p><button class="btn" data-a="faceenroll">${p.faceEnrolled?'Perbarui wajah':'Daftarkan wajah'}</button> ${p.faceEnrolled?'<button class="btn ghost" data-a="faceremove">Hapus data wajah</button>':''}</div>`
  +`<div class="card"><h3 class="sh" style="margin-top:0">Ganti PIN</h3>`
  +(r?`<div class="row" style="margin-bottom:12px"><span class="pill ${rs[r.status][0]}">${rs[r.status][1]}</span><small>${ft(r.status==='pending'?r.created_at:(r.decided_at||r.created_at))}</small></div>`+(r.status==='rejected'&&r.note?`<p style="margin:0 0 12px">Alasan: ${esc(r.note)}</p>`:''):'')
  +(r&&r.status==='pending'?'<p class="mut" style="margin:0 0 12px">PIN lama tetap berlaku sampai admin menyetujui. Mengajukan lagi akan menggantikan permintaan ini.</p><button class="btn ghost" data-a="pcancel" style="margin-bottom:14px">Batalkan permintaan</button>':'')
  +`<form id="pf2"><label>PIN saat ini<input name="currentPin" type="password" inputmode="numeric" autocomplete="current-password" required></label><label>PIN baru (4-20 karakter)<input name="newPin" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="20" required></label><label>Ulangi PIN baru<input name="again" type="password" inputmode="numeric" autocomplete="new-password" required></label><button class="btn">Ajukan penggantian PIN</button><p class="mut" style="font-size:.8rem;margin:10px 0 0">PIN baru baru aktif setelah disetujui admin. Setelah disetujui, kamu perlu masuk lagi dengan PIN baru.</p></form></div></div></div>`);
+ api('faceStatus').then(x=>{const el=$('#faceState');if(el)el.textContent=x.enrolled?'Wajah sudah terdaftar. Absensi QR akan meminta verifikasi wajah.':'Wajah belum didaftarkan.'}).catch(()=>{});
  $('#nf').onsubmit=e=>{e.preventDefault();go(async()=>{PF=await api('profileSave',{nama:e.target.nama.value});U.nama=PF.nama;localStorage.setItem('u',JSON.stringify(U));paintWho();toast('Nama diperbarui');profil()})};
  $('#pf2').onsubmit=e=>{e.preventDefault();go(async()=>{const f=e.target;if(f.newPin.value!==f.again.value)throw Error('Ulangi PIN baru tidak sama');await api('pinRequest',{currentPin:f.currentPin.value,newPin:f.newPin.value});toast('Permintaan dikirim ke admin');profil()})}}
+
+
+/* ---- Face recognition gratis: @vladmandic/face-api (MIT), inferensi di browser ---- */
+let faceModelsReady=null;
+async function loadFaceModels(){
+ if(!window.faceapi){
+  if(!window.faceApiScriptReady)window.faceApiScriptReady=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
+   script.onload=resolve;script.onerror=()=>reject(Error('Library Face Recognition gagal dimuat. Periksa koneksi internet.'));
+   document.head.appendChild(script);
+  });
+  await window.faceApiScriptReady;
+ }
+ if(!window.faceapi)throw Error('Library Face Recognition tidak tersedia.');
+ if(!faceModelsReady)faceModelsReady=Promise.all([
+  faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model'),
+  faceapi.nets.faceLandmark68Net.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model'),
+  faceapi.nets.faceRecognitionNet.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model')
+ ]).catch(error=>{faceModelsReady=null;throw error});
+ await faceModelsReady;
+}
+async function captureFaceDescriptor(title='Verifikasi wajah'){
+ await loadFaceModels();
+ return new Promise((resolve,reject)=>{
+  dlgOpen(`<div class="card"><h3>${esc(title)}</h3><p class="mut">Posisikan satu wajah di tengah kamera, hadap ke depan, dan pastikan cahaya cukup.</p><video id="faceCam" autoplay muted playsinline style="width:100%;max-height:55vh;object-fit:cover;border-radius:14px;background:#111"></video><p id="faceHint" class="note">Menyalakan kamera…</p><button class="btn" id="faceCapture">Ambil wajah</button> <button class="btn ghost" id="faceCancel">Batal</button></div>`);
+  const v=$('#faceCam');let fs=null,done=false;
+  const finish=(err,val)=>{if(done)return;done=true;fs&&fs.getTracks().forEach(t=>t.stop());$('#dlg').close();err?reject(err):resolve(val)};
+  $('#faceCancel').onclick=()=>finish(Error('Verifikasi wajah dibatalkan'));
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(async stream=>{fs=stream;v.srcObject=stream;await v.play();$('#faceHint').textContent='Kamera siap. Pastikan hanya satu wajah terlihat.'}).catch(()=>finish(Error('Izin kamera ditolak atau kamera tidak tersedia.')));
+  $('#faceCapture').onclick=()=>go(async()=>{const det=await faceapi.detectAllFaces(v,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptors();if(det.length!==1)throw Error(det.length?'Terdeteksi lebih dari satu wajah.':'Wajah belum terdeteksi.');finish(null,Array.from(det[0].descriptor))});
+ });
+}
+async function enrollFace(){if(!confirm('Dengan melanjutkan, kamu menyetujui pemrosesan data biometrik wajah untuk verifikasi absensi. Descriptor wajah akan disimpan di database dan dapat dihapus dari Profil. Lanjutkan?'))return;const descriptor=await captureFaceDescriptor('Pendaftaran wajah');await api('faceEnroll',{descriptor});toast('Wajah berhasil didaftarkan');profil()}
+
 
 /* ---- Scanner (iOS-safe: tombol memulai kamera, playsinline+muted, jsQR sebagai cadangan) ---- */
 function scan(){V(''+PH('Scan absensi','Arahkan kamera ke QR acara')+'<video id="cam" playsinline muted autoplay hidden></video><button class="btn" data-a="cam">Buka kamera</button><p class="note" style="margin:12px 0">Kamera tidak jalan? Ambil foto QR:</p><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">Foto QR<input type="file" accept="image/*" capture="environment" id="qf" hidden></label>');
@@ -134,7 +171,10 @@ function stopScan(){clearTimeout(timer);stream&&stream.getTracks().forEach(t=>t.
 async function submitScan(raw){
  let q;try{q=JSON.parse(raw)}catch{throw Error('QR bukan QR absensi KPI')}
  if(!q.e||!q.s)throw Error('QR bukan QR absensi KPI');
- const d=await api('scan',{eventId:q.e,secret:q.s});toast(d.sudah?'Kamu sudah tercatat hadir di '+d.acara:'Hadir tercatat: '+d.acara);location.hash='home'}
+ // Verifikasi wajah dilakukan setelah QR valid dan sebelum request absensi dikirim.
+ const descriptor=await captureFaceDescriptor('Verifikasi wajah untuk absensi');
+ const d=await api('scan',{eventId:q.e,secret:q.s,descriptor});
+ toast(d.sudah?'Kamu sudah tercatat hadir di '+d.acara:'Hadir tercatat: '+d.acara);location.hash='home'}
 
 /* ---- Laporan ---- */
 async function laporan(){
@@ -157,7 +197,6 @@ function admin(){
 const pinBadge=()=>{
  api('pinRequests').then(r=>{const b=document.querySelector('[data-t=pin]');if(b&&r.pending)b.textContent='Verifikasi PIN ('+r.pending+')'}).catch(()=>{});
  api('regRequests').then(r=>{const b=document.querySelector('[data-t=reg]');if(b&&r.pending)b.textContent='Anggota baru ('+r.pending+')'}).catch(()=>{})};
- 
 /* -- Dashboard: MOM/MOY per tingkat + grafik seluruh anggota -- */
 function awCard(jenis,periode,aw,t){const w=aw[t];let b;
  if(!w)b='<small>Belum ada skor di tingkat ini</small>';
@@ -234,12 +273,13 @@ async function aPin(){
  +tbl(['Anggota','Divisi','Diajukan','Status','Aksi'],d.rows.map(r=>[esc(r.nama)+`<small>${esc(r.nim)}${r.role!=='member'?' · '+esc(r.role):''}</small>`,esc(r.divisi||'-'),ft(r.created_at),`<span class="pill ${st[r.status][0]}">${st[r.status][1]}</span>`+(r.status==='rejected'&&r.note?`<small>${esc(r.note)}</small>`:''),
   r.canDecide?`<button class="btn sm" data-a="pdec" data-id="${r.id}" data-d="approve">Setujui</button> <button class="btn ghost sm" data-a="pdec" data-id="${r.id}" data-d="reject">Tolak</button>`:(r.status==='pending'?'<small>Perlu admin lain</small>':'-')]))}
 
- async function aReg(){
+async function aReg(){
  const d=await api('regRequests'),st={pending:['open','Menunggu'],approved:['closed','Disetujui'],rejected:['','Ditolak']};
  $('#av').innerHTML=`<p class="mut" style="margin-top:0">${d.pending} pendaftaran menunggu. Data baru masuk ke daftar anggota setelah kamu setujui; NIM dibuat otomatis saat itu.</p>`
  +tbl(['Nama','Angkatan','Jabatan / divisi','Diajukan','Status','Aksi'],d.rows.map(r=>[esc(r.nama),esc(r.angkatan),esc(r.jabatan),ft(r.created_at),
   `<span class="pill ${st[r.status][0]}">${st[r.status][1]}</span>`+(r.status==='approved'?`<small>NIM ${esc(r.nim)}</small>`:'')+(r.status==='rejected'&&r.note?`<small>${esc(r.note)}</small>`:''),
   r.status==='pending'?`<button class="btn sm" data-a="rdec" data-id="${r.id}" data-d="approve">Setujui</button> <button class="btn ghost sm" data-a="rdec" data-id="${r.id}" data-d="reject">Tolak</button>`:'-']))}
+
 /* -- Acara -- */
 /* ---- Acara: daftar + halaman pengelolaan absensi di tab yang sama; QR tampil sebagai popup ---- */
 let AE=null,AD,FM=null;
@@ -258,7 +298,7 @@ async function aAcDetail(){
  const [ev,rows]=await Promise.all([api('events'),api('attendanceManage',{id:AE})]),e=ev.find(x=>x.id===AE);
  if(!e){AE=null;return aAcara()}
  AD={e,rows:rows.filter(x=>x.nim!=='00000000'),q:'',f:''};
- $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="evback">← Semua acara</button><h2 class="evt">${esc(e.nama)}</h2><small>${fd(e.tanggal)} · <span class="pill ${e.status}">${e.status}</span></small></div><div class="acts"><button class="btn ghost sm" data-xls="${e.id}">Unduh XLSX</button><button class="btn ghost sm" data-a="qr">Tampilkan QR</button><button class="btn sm" data-a="st" data-id="${e.id}" data-s="${e.status==='open'?'closed':'open'}">${e.status==='open'?'Tutup absensi':'Buka absensi'}</button></div></div>`
+  $('#av').innerHTML=`<div class="hd"><div><button class="lnk back" data-a="evback">← Semua acara</button><h2 class="evt">${esc(e.nama)}</h2><small>${fd(e.tanggal)} · <span class="pill ${e.status}">${e.status}</span></small></div><div class="acts"><button class="btn ghost sm" data-xls="${e.id}">Unduh XLSX</button><button class="btn ghost sm" data-a="qr">Tampilkan QR</button><button class="btn sm" data-a="st" data-id="${e.id}" data-s="${e.status==='open'?'closed':'open'}">${e.status==='open'?'Tutup absensi':'Buka absensi'}</button></div></div>`
  +`<div class="mini" id="mn"></div><div class="tb"><input id="ac_q" type="search" placeholder="Cari nama, NIM, divisi…"><select id="ac_f"><option value="">Semua status</option>${Object.entries(AST).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div id="at"></div>`;
  drawAtt()}
 function drawAtt(){
@@ -316,11 +356,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='evopen'){AE=id;aAcara()}
  else if(a==='evback'){AE=null;aAcara()}
  else if(a==='retry')profil();
+ else if(a==='faceenroll')await enrollFace();
+ else if(a==='faceremove'){if(confirm('Hapus data wajah?')){await api('faceRemove');toast('Data wajah dihapus');profil()}}
  else if(a==='pfdel'){if(confirm('Hapus foto profil?')){PF=await api('profileSave',{removeFoto:true});paintWho();toast('Foto dihapus');profil()}}
  else if(a==='pcancel'){PF=await api('pinRequestCancel');toast('Permintaan dibatalkan');profil()}
  else if(a==='pdec'){const ap=b.dataset.d==='approve';let note='';if(ap){if(!confirm('Setujui penggantian PIN? Anggota harus masuk lagi dengan PIN baru.'))return}else{note=prompt('Alasan penolakan (opsional)');if(note===null)return}
   await api('pinRequestDecide',{id,decision:b.dataset.d,note});toast(ap?'PIN disetujui':'Permintaan ditolak');aPin();pinBadge()}
-  else if(a==='rdec'){const ap=b.dataset.d==='approve';let note='';
+ else if(a==='rdec'){const ap=b.dataset.d==='approve';let note='';
  if(ap){if(!confirm('Setujui pendaftaran ini? Anggota akan dibuat dengan NIM otomatis.'))return}
  else{note=prompt('Alasan penolakan (opsional)');if(note===null)return}
  const r=await api('regDecide',{id,decision:b.dataset.d,note});toast(ap?'Disetujui. NIM: '+r.nim:'Pendaftaran ditolak');aReg();pinBadge()}
